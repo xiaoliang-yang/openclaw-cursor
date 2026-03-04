@@ -1,0 +1,6 @@
+{
+  "id": "cursor-acp",
+  "name": "Cursor LLM Provider",
+  "version": "0.1.0",
+  "description": "Use Cursor subscription as LLM provider via local HTTP proxy (OpenAI-compatible API)"
+}
