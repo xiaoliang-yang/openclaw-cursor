@@ -2,17 +2,23 @@ import { ChatCompletionRequest, ChatCompletionResponse, ChatCompletionChunk, Mes
 import { spawnCursorAgentChat, handleProcessError } from './cursor-agent.js';
 import { ValidationError } from './errors.js';
 
-const MODEL_PREFIX = 'cursor-acp/';
+const PROVIDER_PREFIX = 'cursor/';
 
 export function stripModelPrefix(model: string): string {
-  if (model.startsWith(MODEL_PREFIX)) {
-    return model.slice(MODEL_PREFIX.length);
+  // 移除 provider 前缀: cursor/auto -> auto
+  if (model.startsWith(PROVIDER_PREFIX)) {
+    return model.slice(PROVIDER_PREFIX.length);
+  }
+  // 兼容旧格式 cursor-acp/
+  if (model.startsWith('cursor-acp/')) {
+    return model.slice('cursor-acp/'.length);
   }
   return model;
 }
 
 function buildPrompt(messages: Message[]): string {
   return messages
+    .filter(m => m.content && m.content.trim().length > 0)
     .map(m => {
       if (m.role === 'system') {
         return `System: ${m.content}`;

@@ -19,22 +19,56 @@ export interface CursorAgentModelsOutput {
   models: Array<{ id: string; displayName?: string }>;
 }
 
+function stripAnsiCodes(str: string): string {
+  // 移除 ANSI/VT100 转义码
+  return str.replace(/\x1b\[[0-9;]*[A-Za-z]/g, '').replace(/\x1b\]\d+;[^\x07]*\x07/g, '').trim();
+}
+
 export function parseModelsOutput(output: string): CursorAgentModelsOutput {
-  const lines = output.trim().split('\n').filter(line => line.trim());
+  // 先移除 ANSI 转义码
+  const cleanOutput = stripAnsiCodes(output);
+  
+  const lines = cleanOutput.trim().split('\n').filter(line => {
+    const trimmed = line.trim();
+    // 跳过空行、标题行和提示行
+    if (!trimmed) return false;
+    if (trimmed === 'Available models') return false;
+    if (trimmed.startsWith('Tip:')) return false;
+    return true;
+  });
+
   const models = lines.map(line => {
-    const parts = line.trim().split(' - ');
+    const trimmed = line.trim();
+    // 解析格式: "id - displayName (markers)"
+    // 例如: "opus-4.6-thinking - Claude 4.6 Opus (Thinking)  (default)"
+    const match = trimmed.match(/^([^-]+)\s+-\s+(.+?)(?:\s+\([^)]+\))*\s*$/);
+    
+    if (match) {
+      const id = match[1].trim();
+      let displayName = match[2].trim();
+      
+      // 移除 markers 如 (current), (default) 等
+      displayName = displayName.replace(/\s*\([^)]+\)\s*$/g, '').trim();
+      
+      return { id, displayName };
+    }
+    
+    // 简单 fallback：按第一个 " - " 分割
+    const parts = trimmed.split(' - ');
     return {
-      id: parts[0],
-      displayName: parts[1]
+      id: parts[0].trim(),
+      displayName: parts[1]?.trim() || parts[0].trim()
     };
   });
+
   return { models };
 }
 
 export function spawnCursorAgentModels(): ChildProcess {
   const bin = findCursorAgent();
   const proc = spawn(bin, ['models'], {
-    stdio: ['ignore', 'pipe', 'pipe']
+    stdio: ['ignore', 'pipe', 'pipe'],
+    env: { ...process.env, NO_COLOR: '1' }
   });
   return proc;
 }

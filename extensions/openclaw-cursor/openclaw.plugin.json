@@ -1,0 +1,14 @@
+{
+  "id": "openclaw-cursor",
+  "name": "OpenClaw Cursor Provider",
+  "version": "0.1.0",
+  "description": "OpenClaw provider plugin for Cursor - reuse your Cursor subscription for LLM access via OpenAI-compatible API",
+  "type": "provider",
+  "entry": "dist/index.js",
+  "providers": ["cursor"],
+  "configSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {}
+  }
+}
